@@ -63,6 +63,7 @@ gbl_mqtt_client = None
 global new_access_token_flag
 new_access_token_flag = False
 
+access_update_in_progress = False
 
 
 
@@ -385,6 +386,7 @@ def extract_tokens_mri(token_data):
     global transpired_access_minutes, transpired_refresh_minutes
     global refresh_minutes_left, access_minutes_left
     global report_token_warning_time, prev_token_warning_time
+    global access_update_in_progress
 
 
     # print(f'mri_tokens_file:{mri_tokens_file}')
@@ -447,8 +449,13 @@ def extract_tokens_mri(token_data):
         if access_minutes_left <= 5:
         # if access_minutes_left <= 20:
 
+            access_update_in_progress = True
+
+            start_update_access_time = datetime.now()
+            start_update_access_time_str = start_update_access_time.strftime('%H:%M:%S.%f')[:-3]
+  
             need_new_access_token = True
-            print(f'3791 access_minutes_left:{access_minutes_left}, new access token needed')
+            print(f'3791 access_minutes_left:{access_minutes_left}, new access token needed at {start_update_access_time_str}')
         else:
             need_new_access_token = False
 
@@ -544,9 +551,35 @@ def extract_tokens_mri(token_data):
 
             # print(f"2 Token data saved to {mri_tokens_file}")
 
+            if access_update_in_progress is True:
+                access_update_in_progress = False
+
+                end_update_access_time = datetime.now()
+                end_update_access_time_str = end_update_access_time.strftime('%H:%M:%S.%f')[:-3]
+
+                elapsed = (end_update_access_time - start_update_access_time).total_seconds()
+                elapsed_str = f"{elapsed:.3f}"
+
+                print(f'2806 Access token update complete at {end_update_access_time_str}, elapsed:{elapsed}')
+
+
+
 
         except Exception as e:
             print(f"4230 refresh_auth_token() error: {e}")
+            need_new_access_token = False
+
+            if access_update_in_progress is True:
+                access_update_in_progress = False
+                
+                end_update_access_time = datetime.now()
+                end_update_access_time_str = end_update_access_time.strftime('%H:%M:%S.%f')[:-3]
+
+                elapsed = (end_update_access_time - start_update_access_time).total_seconds()
+                elapsed_str = f"{elapsed:.3f}"
+
+                print(f'2808 Access token update aborted at {end_update_access_time_str}, elapsed:{elapsed_str}')
+
 
 
 

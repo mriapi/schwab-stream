@@ -1759,7 +1759,7 @@ def generate_recommendation(short_position_list, long_position_list, grid):
     # Iterate through each item in the grid list
     for item in grid:
 
-        # print(f'385 processing item :\n{item}')
+        # print(f'685 processing item :\n{item}')
 
         if 'symbol' in item:
 
@@ -1852,6 +1852,22 @@ def generate_recommendation(short_position_list, long_position_list, grid):
 
         # print(f'Target credit:{my_target_short:.2f} for ATM straddle:{atm_straddle_value:.2f}  SPX:{spx_last_fl:.2f}')
 
+
+        # print(f'384 call list: {type(call_list)}, data:\n')
+
+        # print(f'{"STRIKE":>8} {"BID":>8} {"ASK":>8} {"LAST":>8}')
+        # print('-' * 36)
+
+        # for opt in call_list:
+        #     print(
+        #         f'{opt["STRIKE"]:>8} '
+        #         f'{opt["bid"]:>8.2f} '
+        #         f'{opt["ask"]:>8.2f} '
+        #         f'{opt["last"]:>8.2f}'
+        #     )
+        # print()
+        
+
         best_call_pair = find_best_credit_spread(my_target_short, call_list,  short_position_list, long_position_list, atm_straddle_value, spx_last_fl, "CALL")
         if best_call_pair:
             # print(f"Call Best Short Option: {best_call_pair[0]['symbol']}, Bid: {best_call_pair[0]['bid']}, Ask: {best_call_pair[0]['ask']}, Strike: {best_call_pair[0]['STRIKE']}")
@@ -1872,11 +1888,27 @@ def generate_recommendation(short_position_list, long_position_list, grid):
             long_sym_strike = get_strike_int_from_sym(long_sym)
             long_premium = best_call_pair[1]['ask']
 
-            # print(f'best Call net credit:{net_credit:.2f}, CALL {short_sym_strike}/{long_sym_strike}, premiums:{short_premium:.2f}/{long_premium:.2f}, width:{strike_diff}')
+            # print(f'896 best Call net credit:{net_credit:.2f}, CALL {short_sym_strike}/{long_sym_strike}, premiums:{short_premium:.2f}/{long_premium:.2f}, width:{strike_diff}')
 
         else:
-            # print("No suitable call pair found.")
+            print("No suitable call pair found.")
             pass
+
+
+        # print(f'385 put list type: {type(put_list)}, data:\n')
+
+        # print(f'{"STRIKE":>8} {"BID":>8} {"ASK":>8} {"LAST":>8}')
+        # print('-' * 36)
+
+        # for opt in put_list:
+        #     print(
+        #         f'{opt["STRIKE"]:>8} '
+        #         f'{opt["bid"]:>8.2f} '
+        #         f'{opt["ask"]:>8.2f} '
+        #         f'{opt["last"]:>8.2f}'
+        #     )
+
+        # print()
 
 
         best_put_pair = find_best_credit_spread(my_target_short, put_list,  short_position_list, long_position_list, atm_straddle_value, spx_last_fl, "PUT")
@@ -1899,10 +1931,10 @@ def generate_recommendation(short_position_list, long_position_list, grid):
             long_sym_strike = get_strike_int_from_sym(long_sym)
             long_premium = best_put_pair[1]['ask']
 
-            # print(f'best  Put net credit:{net_credit:.2f},  PUT {short_sym_strike}/{long_sym_strike}, premiums:{short_premium:.2f}/{long_premium:.2f}, width:{strike_diff}')
+            # print(f'0984 best  Put net credit:{net_credit:.2f},  PUT {short_sym_strike}/{long_sym_strike}, premiums:{short_premium:.2f}/{long_premium:.2f}, width:{strike_diff}')
 
         else:
-            # print("No suitable put pair found.")
+            print("No suitable put pair found.")
             pass
 
 

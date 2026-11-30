@@ -30,8 +30,24 @@
 # #                      09:58    10:28    11:13    11:43
 # config_meic_times = [ "12:58", "13:28", "14:13", "14:43"] # 
 
-#                      09:13    09:43    10:13    10:28    11:13
-config_meic_times = [ "12:13", "12:43", "13:13", "13:28", "14:13"] # 
+# #                      09:13    09:43    10:13    10:28    11:13
+# config_meic_times = [ "12:13", "12:43", "13:13", "13:28", "14:13"] # 
+
+
+
+
+# #                      09:13    09:58    10:28    10:43    11:58
+# config_meic_times = [ "12:13", "12:58", "13:28", "13:43", "14:58"] # 
+
+
+
+# #                     08:58    09:28    10:13
+# config_meic_times = ["11:58", "12:28", "13:13"] # 
+
+#                     09:28    10:13    10:43
+config_meic_times = ["12:28", "13:13", "13:43"] # 
+
+
 
 
 config_live_trading_flag = True
@@ -127,11 +143,12 @@ MAX_CONTRACTS=1
 
 
 # TAKE_PROFIT_FACTOR = 10000 
+TAKE_PROFIT_FACTOR = 500
 # TAKE_PROFIT_FACTOR = 300  # $3600 for 6 entries/2 contracts
 # TAKE_PROFIT_FACTOR = 200  # $2400 for 6/2
 
-TAKE_PROFIT_FACTOR = 100  # $1200 for 6/2
-
+# TAKE_PROFIT_FACTOR = 100  # $1200 for 6/2
+# TAKE_PROFIT_FACTOR = 90  # $1080 for 6/2
 # TAKE_PROFIT_FACTOR = 85  # $1020 for 6/2
 # TAKE_PROFIT_FACTOR = 80  # $960 for 6/2
 # TAKE_PROFIT_FACTOR = 75  # $900 for 6/2
