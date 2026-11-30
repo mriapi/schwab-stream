@@ -49,6 +49,10 @@ import profit_take
 
 import traceback
 
+# print(f'001 starting meic.py')
+# print(f'001 starting meic.py - PID={os.getpid()}')
+print(f'001 starting meic.py - PID={os.getpid()} - __name__={__name__}')
+
 
 
 
@@ -1196,6 +1200,7 @@ def process_message():
             # get fresh quote right before getting recommendations
             quote_order_time_start = datetime.now()
             try:
+                print(f"getting spx chain from process message")
                 spx_chain = get_spx_option_chain()
                 pass
 
@@ -1803,30 +1808,15 @@ def process_message():
 
         if checks_counter % 10 == 1:
 
-            short_stop_check_cnt += 1
+            cc_open_flag, mo_ee, mo_nm = market_open.is_market_open2(open_offset=IS_OPEN_OPEN_OFFSET, close_offset=0)
 
-            # print(f'\nStart of short/stop balance check (checks_counter % 10 == 1)')
+            if cc_open_flag:
+                short_stop_check_cnt += 1
 
-            # try:
-            #     gqwsm2_success, gqwsm2_cnt = mri_schwab_lib.get_qty_of_working_stops()
-            #     if gqwsm2_success:
-            #         msg = f'gqwsm2_cnt:{gqwsm2_cnt}'
-            #     else:
-            #         msg = f'gqwsm2_success:{gqwsm2_success}'
-
-            #     # print(f'cbc 359650 {msg}')
-            # except:
-            #     print(f'cbc 359652 could not get qty working stops')
+                # print(f'cbc 2, checking short stop balance, cnt:{short_stop_check_cnt}')
+                check_short_stop_balance()  # FIXME
 
 
-            # print(f'cbc 2, checking short stop balance')
-            check_short_stop_balance()  # FIXME
-
-            # recipient_list = ["mri1700@gmail.com"]
-            # mri_schwab_lib.send_email(recipient_list, "test_sub", "test_body")
-
-
-            # print(f'end of short/stop balance check\n')
 
 
         if checks_counter % 10 == 4:
@@ -1863,15 +1853,21 @@ def process_message():
                 # profit_take.persist_profit_taken(taken_profit_flag)
 
 
-                # market_open.is_market_open2
-                reached_pl_limit, current_pl, target_pl = profit_take.detect_profit_target()
-
-                if reached_pl_limit is True:
-                    print(f'1 reached PL is True') 
+ 
 
 
                 my_open_flag, mo_ee, mo_nm = market_open.is_market_open2(open_offset=IS_OPEN_OPEN_OFFSET, close_offset=-1)
 
+
+                if my_open_flag:
+                    reached_pl_limit, current_pl, target_pl = profit_take.detect_profit_target()
+
+                else:
+                    reached_pl_limit = False
+
+
+                if reached_pl_limit is True:
+                    print(f'1 reached PL is True')
 
                 if my_open_flag:
                     throttle_pl_display += 1
@@ -2021,10 +2017,15 @@ def process_message():
         time_module.sleep(1)
 
 
+
+
 def check_short_stop_balance():
 
     if early_exit_in_progress:
+        print(f'Not doing short stop imbalance because early exit is in progress')
         return
+
+    
 
     try:
         # Get current time in Eastern Time
@@ -2052,7 +2053,9 @@ def check_short_stop_balance():
     for i in range(1, 5):   # iterations 1 through 4
         
 
+        # print(f'8594 iteration {i} calling shortstop balance debounce(false)')
         imbalance_flag = shortstop_balance_debounce(False)
+        # print(f'8595 shortstop balance debounce returned {any_imbalance_flag}')
 
         # print(f"check imbalance Iteration {i} of 5, imbalance_flag:{imbalance_flag}")
 
@@ -2184,7 +2187,8 @@ def shortstop_balance_debounce(correction_flag):
                 now_time_str = now_time.strftime('%m/%d/%y %H:%M:%S.%f')[:-3]
 
                 get_shorts_qty_success, shorts_stops_qty = positions.get_shorts_quantities()
-                # print(f'shorts qty success:{get_shorts_qty_success}')
+                # print(f'3985 shorts qty success:{get_shorts_qty_success}')
+                # print(f'3986 shorts_stops_qty type:{type(shorts_stops_qty)}, value:{shorts_stops_qty}')
 
                 if get_shorts_qty_success is True:
                     # print(f'at {now_time_str}, shorts_qty type:{type(shorts_stops_qty)}, data:')
@@ -2204,15 +2208,16 @@ def shortstop_balance_debounce(correction_flag):
                 break
 
         try:
-            success_flag, orders = get_recent_orders()
-            if success_flag is False:
+            gro_success_flag, orders = get_recent_orders()
+            if gro_success_flag is False:
                 print(f'in check short/stop imbalnce, get_recent_orders() was not successful. Aborting')
                 return False
 
 
             working_stops_list = get_stops_working(orders)
-            # print(f'working_stops_list type{type(working_stops_list)}, data:')
-            # print(f'\n66032 working_stops_list:')
+
+
+            # print(f'9437 working_stops_list type{type(working_stops_list)}, data:')
             # print(json.dumps(working_stops_list, indent=2))
 
         except Exception as e:
@@ -2223,6 +2228,7 @@ def shortstop_balance_debounce(correction_flag):
         if not shorts_stops_qty:
             # print("shorts_stops_qty list is empty")
             pass
+
         else:
             # print("shorts_stops_qty list is not empty")
             pass
@@ -2238,13 +2244,24 @@ def shortstop_balance_debounce(correction_flag):
                         current_stop_qty = shorts_lookup[symbol].get("stop_qty") or 0.0
                         shorts_lookup[symbol]["stop_qty"] = current_stop_qty + stop.get("stop_working_qty", 0.0)
 
-                # print(f'final shorts_stops_qty:')
+                # print(f'3945 final shorts_stops_qty:')
                 # print(json.dumps(shorts_stops_qty, indent=2))
 
                 for item in shorts_stops_qty:
+
+                    if item.get("stop_qty") is None:
+                        item["stop_qty"] = 0.0
+                        changed_stops_null_to_zero = True
+
+                    else:
+                        changed_stops_null_to_zero = False
+
+
+
                     short_qty = item.get("short_qty")
                     stop_qty = item.get("stop_qty")
                     symbol = item.get("symbol")
+
 
                     # print(f'ib010 checking symbol:{symbol}, short_qty:{short_qty}, stop_qty:{stop_qty}')
 
@@ -2266,7 +2283,8 @@ def shortstop_balance_debounce(correction_flag):
                         print(f'ib077 returning while checking {symbol} because stop_qty returned null/none')
                         return False
                     else:
-                        changed_stops_null_to_zero = False
+                        # changed_stops_null_to_zero = False
+                        pass
 
                     # print(f'ib030 adjusted for null/None, short_qty:{short_qty}, stop_qty:{stop_qty}')
 
@@ -2275,6 +2293,10 @@ def shortstop_balance_debounce(correction_flag):
                     diff_int = int(difference)
                     short_qty_int = int(short_qty)
                     stop_qty_int = int(stop_qty)
+
+                    # print(f'ib7030 short_qty:{short_qty}, stop_qty:{stop_qty}')
+
+
 
                     if short_qty_int != stop_qty_int:
 
@@ -2290,14 +2312,14 @@ def shortstop_balance_debounce(correction_flag):
 
                             print(f"!!!!!!!!! {symbol} has more short contracts than stop orders by {diff_int} contracts.  Taking BTC action for the short option")
 
-                            print (f'40292 get order success_flag:{success_flag}, orders type:{type(orders)}, data:\n{orders}')
+                            print (f'40292 get order gro_success_flag:{gro_success_flag}, orders type:{type(orders)}, data:\n{orders}')
                             print (f'40293 working_stops_list type:{type(working_stops_list)}, data:\n{working_stops_list}')
 
                             btc_form = generate_buy_to_close_form(symbol, diff_int)
                             print(f'btc_form type{type(btc_form)}, form:\n{btc_form}')
 
-                            success_flag = order.place_order(btc_form)
-                            print(f'btc success_flag:{success_flag }')
+                            po_success_flag = order.place_order(btc_form)
+                            print(f'btc po_success_flag:{po_success_flag }')
 
                             try:
 
@@ -2305,7 +2327,7 @@ def shortstop_balance_debounce(correction_flag):
                                 now_time_str = now_time.strftime('%m/%d/%y %H:%M:%S.%f')[:-3]
 
                                 email_subject = f'!!!!! MEIC imbalance !!!!!'
-                                email_body = f'On {now_time_str} {symbol} had {short_qty_int} short contracts with {stop_qty_int} stops.  BTC succes_flag:{success_flag}'
+                                email_body = f'On {now_time_str} {symbol} had {short_qty_int} short contracts with {stop_qty_int} stops.  BTC po_success_flag:{po_success_flag}'
                                 recipient_list = ["mri1700@gmail.com"]
                                 mri_schwab_lib.send_email(recipient_list, email_subject, email_body)
 
@@ -2381,9 +2403,9 @@ def get_recent_orders():
 
 
 
-    success_flag, orders = mri_schwab_lib.get_orders(start_of_date_dt, end_of_date_dt)
+    go_success_flag, orders = mri_schwab_lib.get_orders(start_of_date_dt, end_of_date_dt)
     # print(f'recent orders, type:{type(orders)}, data:\n{orders}')
-    return success_flag, orders
+    return go_success_flag, orders
     pass
 
 
@@ -2784,7 +2806,7 @@ def check_trading_day():
     is_no_trade_day = any(normalize_date(dt) == today for dt in no_trade_dates)
 
 
-    # # forced blackout
+    # forced blackout
     # is_no_trade_day = True
     # print(f'FIXME forced BLACKOUT')
     
@@ -3421,7 +3443,7 @@ def meic_entry():
                     break # break out of inner meic loop and back into the outer meic loop
             
 
-
+            # continue #FIXME??? Trying to avoid too many API requests
 
             display_quote_throttle += 1
 
@@ -3529,6 +3551,8 @@ def meic_entry():
                 # print(f'Getting SPX option chain')
 
                 try:
+
+                    print(f"getting spx chain from meic entry")
 
                     spx_chain = get_spx_option_chain()
                     spx_data_to_archive = spx_chain
@@ -3676,6 +3700,8 @@ def wait_for_market_to_open():
 def mqtt_services():
     global end_flag
     global mqtt_client
+
+    print(f'005 meic starting mqtt_services')
 
 
 
@@ -3959,6 +3985,8 @@ def meic_loop():
 
 def main():
     global end_flag
+
+    print(f'003 meic starting main')
 
     # Register signal handler in the main thread before launching threads
     signal.signal(signal.SIGINT, signal_handler)

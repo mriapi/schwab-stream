@@ -1051,7 +1051,7 @@ def get_liquid_balances():
             # print("Cash Available:", balances.get('cashAvailableForTrading'))
             # print("Margin Balance:", balances.get('marginBalance'))
         else:
-            print("buying power response Error:", response.status_code, response.text)
+            print("liquid balance response Error:", response.status_code, response.text)
 
 
     except Exception as e:
